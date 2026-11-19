@@ -38,7 +38,7 @@ public partial class MainWindow : Window
             nativeIcon = new NativeWindowIcon(source.Handle);
             ShellWindowMessages.EnsureRegistered();
             source.AddHook(WindowMessageHook);
-            UpdateIcon(updater.State.Values.Codex5Hour?.RemainingPercent, updater.State.Values.GrokWeekly?.RemainingPercent);
+            UpdateIconFromState();
         };
         Render(updater.State);
         Loaded += (_, _) =>
@@ -99,7 +99,7 @@ public partial class MainWindow : Window
         AttemptText.Text = state.LastAttemptAt == DateTimeOffset.MinValue ? "最終試行: --" : $"最終試行: {FormatLocal(state.LastAttemptAt)}";
         SuccessText.Text = state.LastSuccessAt is null ? "最終成功: --" : $"最終成功: {FormatLocal(state.LastSuccessAt.Value)}";
         FailureText.Text = state.FailureSummary is null ? "" : $"状態: {state.FailureSummary}";
-        UpdateIcon(state.Values.Codex5Hour?.RemainingPercent, state.Values.GrokWeekly?.RemainingPercent);
+        UpdateIconFromState();
     }
 
     private Task RefreshInBackgroundAsync()
@@ -115,6 +115,9 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) { }
     }
 
+    private void UpdateIconFromState() =>
+        UpdateIcon(updater.State.Values.Codex5Hour?.RemainingPercent, updater.State.Values.CodexWeekly?.RemainingPercent);
+
     private void UpdateIcon(int? upper, int? lower)
     {
         var dpi = VisualTreeHelper.GetDpi(this);
@@ -127,7 +130,7 @@ public partial class MainWindow : Window
         var isDpiChange = message == TaskbarIconMessageRouter.WmDpiChanged;
         TaskbarIconMessageRouter.Handle(message, ShellWindowMessages.TaskbarButtonCreated, ShellWindowMessages.TaskbarCreated, () =>
         {
-            void Reapply() => UpdateIcon(updater.State.Values.Codex5Hour?.RemainingPercent, updater.State.Values.GrokWeekly?.RemainingPercent);
+            void Reapply() => UpdateIconFromState();
             if (isDpiChange)
                 Dispatcher.BeginInvoke(new Action(Reapply));
             else
