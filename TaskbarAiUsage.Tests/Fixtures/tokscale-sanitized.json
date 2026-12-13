@@ -7,5 +7,12 @@
     { "label": "Weekly", "remaining_percent": 53.0, "resets_at": "2026-10-24T19:40:30.895+09:00" },
     { "label": "Monthly", "remaining_percent": 99.0, "resets_at": "2026-11-20T00:00:00+09:00" }
   ] },
-  { "provider": "Cursor", "metrics": [ { "label": "Weekly", "remaining_percent": 52.35, "resets_at": "2026-10-24T10:40:30.895Z" } ] }
+  { "provider": "Cursor", "metrics": [ { "label": "Weekly", "remaining_percent": 52.35, "resets_at": "2026-10-24T10:40:30.895Z" } ] },
+  { "provider": "Antigravity", "account": { "label": "Gemini Models", "is_active": true }, "metrics": [
+    { "label": "5h", "remaining_percent": 70.4, "resets_at": "2026-10-20T18:00:00+09:00" },
+    { "label": "weekly", "remaining_percent": 40.0, "resets_at": "2026-10-25T09:00:00+09:00" }
+  ] },
+  { "provider": "Antigravity", "account": { "id": "claude-and-gpt-models" }, "metrics": [
+    { "label": "Weekly", "remaining_percent": 25.0, "resets_at": "2026-10-21T10:00:00Z" }
+  ] }
 ]

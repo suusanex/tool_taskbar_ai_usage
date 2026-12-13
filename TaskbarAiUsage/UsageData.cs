@@ -5,9 +5,21 @@ namespace TaskbarAiUsage;
 
 public sealed record UsageMetric(int RemainingPercent, DateTimeOffset? ResetsAt);
 
-public sealed record UsageValues(UsageMetric? Codex5Hour, UsageMetric? CodexWeekly, UsageMetric? GrokWeekly, string? CodexError, string? GrokError)
+public sealed record UsageGroup(string Label, UsageMetric? FiveHour, UsageMetric? Weekly);
+
+public sealed record UsageValues(
+    UsageMetric? Codex5Hour,
+    UsageMetric? CodexWeekly,
+    UsageMetric? GrokWeekly,
+    string? CodexError,
+    string? GrokError,
+    IReadOnlyList<UsageGroup>? AgyGroups = null,
+    string? AgyError = null)
 {
-    public static UsageValues Empty(string? codexError = null, string? grokError = null) => new(null, null, null, codexError, grokError);
+    public IReadOnlyList<UsageGroup> Agy => AgyGroups ?? [];
+
+    public static UsageValues Empty(string? codexError = null, string? grokError = null, string? agyError = null) =>
+        new(null, null, null, codexError, grokError, [], agyError);
 }
 
 public static class UsageParser
@@ -28,6 +40,7 @@ public static class UsageParser
         UsageMetric? grokWeekly = null;
         string? codexError = null;
         string? grokError = null;
+        var agy = ParseAgy(providers);
 
         if (codex.Length == 0)
             codexError = "Tokscale did not return a Codex provider.";
@@ -51,7 +64,60 @@ public static class UsageParser
             grokWeekly = FindMetric(xProvider, "Weekly", out grokError);
         }
 
-        return new(fiveHour, codexWeekly, grokWeekly, codexError, grokError);
+        return new(fiveHour, codexWeekly, grokWeekly, codexError, grokError, agy.Groups, agy.Error);
+    }
+
+    private static (IReadOnlyList<UsageGroup> Groups, string? Error) ParseAgy(JsonElement[] providers)
+    {
+        var entries = providers.Where(p => ProviderIs(p, "Antigravity") || ProviderIs(p, "Agy")).ToArray();
+        if (entries.Length == 0)
+            return ([], "Tokscale did not return an Antigravity provider.");
+
+        var groups = new List<UsageGroup>(entries.Length);
+        string? error = null;
+        foreach (var entry in entries)
+        {
+            var fiveHour = FindOptionalMetric(entry, "5h", out var fiveError);
+            var weekly = FindOptionalMetric(entry, "Weekly", out var weekError);
+            error = Combine(error, Combine(fiveError, weekError));
+            groups.Add(new(GroupLabel(entry), fiveHour, weekly));
+        }
+        return (groups, error);
+    }
+
+    private static string GroupLabel(JsonElement provider)
+    {
+        if (provider.TryGetProperty("account", out var account) && account.ValueKind == JsonValueKind.Object)
+        {
+            if (account.TryGetProperty("label", out var label) && label.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(label.GetString()))
+                return label.GetString()!;
+            if (account.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(id.GetString()))
+                return id.GetString()!;
+        }
+        return "Agy";
+    }
+
+    private static UsageMetric? FindOptionalMetric(JsonElement provider, string label, out string? error)
+    {
+        error = null;
+        if (!HasMetric(provider, label))
+            return null;
+        return FindMetric(provider, label, out error);
+    }
+
+    private static bool HasMetric(JsonElement provider, string label)
+    {
+        if (provider.ValueKind != JsonValueKind.Object || !provider.TryGetProperty("metrics", out var metrics) || metrics.ValueKind != JsonValueKind.Array)
+            return false;
+        foreach (var metric in metrics.EnumerateArray())
+        {
+            if (metric.ValueKind == JsonValueKind.Object &&
+                metric.TryGetProperty("label", out var labelValue) &&
+                labelValue.ValueKind == JsonValueKind.String &&
+                string.Equals(labelValue.GetString(), label, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
     }
 
     private static JsonElement? SelectCodex(JsonElement[] entries)

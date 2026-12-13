@@ -20,6 +20,23 @@ public sealed class UsageParserTests
         Assert.Equal(TimeSpan.FromHours(9), parsed.Codex5Hour?.ResetsAt?.Offset);
         Assert.Null(parsed.CodexError);
         Assert.Null(parsed.GrokError);
+        Assert.Null(parsed.AgyError);
+        Assert.Equal(new[] { "Gemini Models", "claude-and-gpt-models" }, parsed.Agy.Select(group => group.Label));
+        Assert.Equal(70, parsed.Agy[0].FiveHour?.RemainingPercent);
+        Assert.Equal(40, parsed.Agy[0].Weekly?.RemainingPercent);
+        Assert.Null(parsed.Agy[1].FiveHour);
+        Assert.Equal(25, parsed.Agy[1].Weekly?.RemainingPercent);
+    }
+
+    [Fact]
+    public void ReportsMissingAntigravityProvider()
+    {
+        var parsed = UsageParser.Parse("""
+            [{"provider":"Codex","metrics":[{"label":"5h","remaining_percent":40}]},
+             {"provider":"Grok","metrics":[{"label":"Weekly","remaining_percent":53}]}]
+            """);
+        Assert.Empty(parsed.Agy);
+        Assert.Equal("Tokscale did not return an Antigravity provider.", parsed.AgyError);
     }
 
     [Fact]
@@ -391,5 +408,5 @@ internal sealed class RecoveringProcessSource(UsageProcess process) : IUsageSour
     public Task<string> ReadJsonAsync(CancellationToken cancellationToken) =>
         Interlocked.Increment(ref calls) == 1
             ? process.ReadJsonAsync(cancellationToken)
-            : Task.FromResult("[{\"provider\":\"Codex\",\"metrics\":[{\"label\":\"5h\",\"remaining_percent\":61},{\"label\":\"Weekly\",\"remaining_percent\":31}]},{\"provider\":\"Grok\",\"metrics\":[{\"label\":\"Weekly\",\"remaining_percent\":51}]}]");
+            : Task.FromResult("[{\"provider\":\"Codex\",\"metrics\":[{\"label\":\"5h\",\"remaining_percent\":61},{\"label\":\"Weekly\",\"remaining_percent\":31}]},{\"provider\":\"Grok\",\"metrics\":[{\"label\":\"Weekly\",\"remaining_percent\":51}]},{\"provider\":\"Antigravity\",\"account\":{\"label\":\"Gemini Models\"},\"metrics\":[{\"label\":\"Weekly\",\"remaining_percent\":44}]}]");
 }

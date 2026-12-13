@@ -27,7 +27,7 @@ public sealed class UsageUpdater(IUsageSource process)
             {
                 var output = await process.ReadJsonAsync(cancellationToken).ConfigureAwait(false);
                 var parsed = UsageParser.Parse(output);
-                var errors = JoinErrors(parsed.CodexError, parsed.GrokError);
+                var errors = JoinErrors(parsed.CodexError, parsed.GrokError, parsed.AgyError);
                 state = new(parsed, attempted, errors is null ? attempted : state.LastSuccessAt, errors);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -44,7 +44,8 @@ public sealed class UsageUpdater(IUsageSource process)
                 SafeLog.Write("update-succeeded", "Usage data updated successfully.");
             else
             {
-                var hasAnyValue = state.Values.Codex5Hour is not null || state.Values.CodexWeekly is not null || state.Values.GrokWeekly is not null;
+                var hasAnyValue = state.Values.Codex5Hour is not null || state.Values.CodexWeekly is not null || state.Values.GrokWeekly is not null ||
+                    state.Values.Agy.Any(group => group.FiveHour is not null || group.Weekly is not null);
                 SafeLog.Write(hasAnyValue ? "update-partial" : "update-failed", state.FailureSummary);
             }
             StateChanged?.Invoke(this, state);
@@ -56,8 +57,8 @@ public sealed class UsageUpdater(IUsageSource process)
         }
     }
 
-    private static string? JoinErrors(string? codex, string? grok) =>
-        codex is null && grok is null ? null : string.Join(" ", new[] { codex, grok }.Where(value => value is not null));
+    private static string? JoinErrors(params string?[] parts) =>
+        parts.All(value => value is null) ? null : string.Join(" ", parts.Where(value => value is not null));
 
     private static string SafeSummary(Exception exception) => exception switch
     {

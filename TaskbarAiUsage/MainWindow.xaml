@@ -1,7 +1,7 @@
 <Window x:Class="TaskbarAiUsage.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Taskbar AI Usage" Height="520" Width="520" MinHeight="460" MinWidth="460"
+        Title="Taskbar AI Usage" Height="720" Width="520" MinHeight="560" MinWidth="460"
         ShowInTaskbar="True" Topmost="False" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
     <Grid Margin="20">
@@ -17,11 +17,14 @@
                         <TextBlock x:Name="CodexWeeklyReset" Foreground="Gray" />
                     </StackPanel>
                 </GroupBox>
-                <GroupBox Header="The X / Grok" Padding="12">
+                <GroupBox Header="The X / Grok" Padding="12" Margin="0,0,0,12">
                     <StackPanel>
                         <DockPanel Margin="0,2"><TextBlock Text="Weekly remaining" /><TextBlock x:Name="GrokWeekly" DockPanel.Dock="Right" FontWeight="SemiBold" /></DockPanel>
                         <TextBlock x:Name="GrokWeeklyReset" Foreground="Gray" />
                     </StackPanel>
+                </GroupBox>
+                <GroupBox Header="Agy" Padding="12">
+                    <StackPanel x:Name="AgyPanel" />
                 </GroupBox>
             </StackPanel>
         </ScrollViewer>

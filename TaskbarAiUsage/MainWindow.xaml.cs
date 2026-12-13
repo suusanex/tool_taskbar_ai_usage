@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 
@@ -96,6 +97,7 @@ public partial class MainWindow : Window
         SetMetric(Codex5h, Codex5hReset, state.Values.Codex5Hour);
         SetMetric(CodexWeekly, CodexWeeklyReset, state.Values.CodexWeekly);
         SetMetric(GrokWeekly, GrokWeeklyReset, state.Values.GrokWeekly);
+        RenderAgy(state.Values.Agy);
         AttemptText.Text = state.LastAttemptAt == DateTimeOffset.MinValue ? "最終試行: --" : $"最終試行: {FormatLocal(state.LastAttemptAt)}";
         SuccessText.Text = state.LastSuccessAt is null ? "最終成功: --" : $"最終成功: {FormatLocal(state.LastSuccessAt.Value)}";
         FailureText.Text = state.FailureSummary is null ? "" : $"状態: {state.FailureSummary}";
@@ -134,6 +136,42 @@ public partial class MainWindow : Window
                 Reapply();
         });
         return IntPtr.Zero;
+    }
+
+    private void RenderAgy(IReadOnlyList<UsageGroup> groups)
+    {
+        AgyPanel.Children.Clear();
+        if (groups.Count == 0)
+        {
+            AgyPanel.Children.Add(new TextBlock { Text = "--", Foreground = System.Windows.Media.Brushes.Gray });
+            return;
+        }
+
+        for (var i = 0; i < groups.Count; i++)
+        {
+            var group = groups[i];
+            AgyPanel.Children.Add(new TextBlock
+            {
+                Text = group.Label,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, i == 0 ? 0 : 10, 0, 4)
+            });
+            AddMetric(AgyPanel, "5h remaining", group.FiveHour);
+            AddMetric(AgyPanel, "Weekly remaining", group.Weekly);
+        }
+    }
+
+    private static void AddMetric(StackPanel panel, string caption, UsageMetric? metric)
+    {
+        var value = new TextBlock { FontWeight = FontWeights.SemiBold };
+        DockPanel.SetDock(value, Dock.Right);
+        var row = new DockPanel { Margin = new Thickness(0, 2, 0, 0), LastChildFill = true };
+        row.Children.Add(value);
+        row.Children.Add(new TextBlock { Text = caption });
+        var reset = new TextBlock { Foreground = System.Windows.Media.Brushes.Gray, Margin = new Thickness(0, 0, 0, 8) };
+        SetMetric(value, reset, metric);
+        panel.Children.Add(row);
+        panel.Children.Add(reset);
     }
 
     private static void SetMetric(System.Windows.Controls.TextBlock valueText, System.Windows.Controls.TextBlock resetText, UsageMetric? metric)
