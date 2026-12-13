@@ -32,6 +32,8 @@ public sealed class UsageProcess(string executablePath, TimeSpan timeout, IReadO
                 RedirectStandardError = true
             }
         };
+        // agy starts a visible updater unless this exact value is set. Tokscale inherits it.
+        process.StartInfo.Environment["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true";
         foreach (var argument in arguments ?? ["usage", "--json"])
             process.StartInfo.ArgumentList.Add(argument);
 
